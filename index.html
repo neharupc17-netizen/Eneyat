@@ -79,9 +79,9 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:14px;padding:11p
     <div class="ab">
       <label class="btn ghost">🖼️ ছবি<input type="file" id="fi" accept="image/*" multiple hidden></label>
       <label class="btn ghost">📁 ভিডিও ফাইল<input type="file" id="fv" accept="video/*" multiple hidden></label>
-      <button class="ghost" id="ra">🎤 অডিও রেকর্ড</button>
-      <button class="ghost" id="rv">🎥 ভিডিও রেকর্ড</button>
-      <input type="file" id="fa" accept="audio/*" capture hidden><input type="file" id="fc" accept="video/*" capture hidden>
+      <button class="ghost" id="ra">🎤 Record Audio</button>
+      <button class="ghost" id="rv">🎥 Record Video</button>
+      <input type="file" id="fa" accept="audio/*" capture hidden><input type="file" id="fc" accept="video/*" capture="environment" hidden>
     </div>
     <div class="thumbs" id="att"></div>
     <p class="sub" style="margin:0 0 8px">শুধু ছবি, ভিডিও বা অডিও দিলেও সেভ হবে।</p>
@@ -142,14 +142,14 @@ $('fi').onchange=$('fv').onchange=$('fa').onchange=$('fc').onchange=e=>{att.push
 /* ---------- record audio / video ---------- */
 function rec(kind){
   const v=kind==='video',o=document.createElement('div');o.className='ov';
-  o.innerHTML='<div class="pad"><video id="pv" muted playsinline style="width:100%;border-radius:12px;background:#000;display:none"></video><div id="pm" style="text-align:center;font-size:56px">🎤</div><p class="sub" id="pt" style="text-align:center">তৈরি হচ্ছে...</p><div class="row"><button id="rstop" disabled>⏹️ থামাও ও রাখো</button><button class="ghost" id="rx">বাতিল</button></div></div>';
+  o.innerHTML='<div class="pad"><video id="pv" muted playsinline style="width:100%;border-radius:12px;background:#000;display:none"></video><div id="pm" style="text-align:center;font-size:56px">🎤</div><p class="sub" id="pt" style="text-align:center">Getting ready...</p><div class="row"><button id="rstop" disabled>⏹️ Stop and Keep</button><button class="ghost" id="rx">Cancel</button></div></div>';
   document.body.appendChild(o);const q=x=>o.querySelector(x);
   let st,mr,dead=false,keep=true,t0=0,iv;const ch=[];
   const end=()=>{dead=true;clearInterval(iv);if(st)st.getTracks().forEach(t=>t.stop());o.remove()};
   q('#rx').onclick=()=>{keep=false;if(mr&&mr.state!=='inactive')mr.stop();else end()};
   q('#rstop').onclick=()=>mr.stop();
   (async()=>{
-    try{st=await navigator.mediaDevices.getUserMedia(v?{video:{facingMode:'user'},audio:true}:{audio:true})}
+    try{st=await navigator.mediaDevices.getUserMedia(v?{video:{facingMode:{ideal:'environment'}},audio:true}:{audio:true})}
     catch(e){end();$(v?'fc':'fa').click();return}
     if(dead){st.getTracks().forEach(t=>t.stop());return}
     if(v){const pv=q('#pv');pv.srcObject=st;pv.style.display='block';pv.play();q('#pm').style.display='none'}
@@ -157,7 +157,7 @@ function rec(kind){
     mr.onstop=()=>{if(keep&&ch.length){const type=(mr.mimeType||(v?'video/webm':'audio/webm')).split(';')[0];
       att.push(new File(ch,`${kind}-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`,{type}));showAtt()}end()};
     mr.start();t0=Date.now();q('#rstop').disabled=false;
-    iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);q('#pt').textContent=`🔴 রেকর্ড হচ্ছে ${bn(Math.floor(s/60))}:${s%60<10?'০':''}${bn(s%60)}`},500);
+    iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);q('#pt').textContent=`🔴 Recording ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},500);
   })();
 }
 $('ra').onclick=()=>rec('audio');$('rv').onclick=()=>rec('video');
